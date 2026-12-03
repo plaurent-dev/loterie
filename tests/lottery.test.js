@@ -125,10 +125,17 @@ test('résultats persistants entre connexions et listes verrouillées après le 
   const reopened = openStore(filename);
   try {
     assert.deepEqual(getState(reopened, catalog).results, first.results);
+    const changedRules = loadCatalog(directory, [{ player: 'A', prize: 'Lot 1' }]);
+    assert.throws(() => getPublicState(reopened, changedRules), (error) => {
+      assert.equal(error.status, 409);
+      assert.match(error.message, /configuration a changé/);
+      assert.doesNotMatch(error.message, /r[ée]serv/i);
+      return true;
+    });
     writeFileSync(path.join(directory, 'lots.csv'), 'Lot modifié\nLot 2\nLot 3');
     const changed = loadCatalog(directory, []);
-    assert.throws(() => getState(reopened, changed), /ont changé/);
-    assert.throws(() => draw(reopened, changed, request(first.results.length)), /ont changé/);
+    assert.throws(() => getState(reopened, changed), /configuration a changé/);
+    assert.throws(() => draw(reopened, changed, request(first.results.length)), /configuration a changé/);
     assert.equal(getState(reopened, catalog).results.length, first.results.length);
   } finally {
     reopened.close();
