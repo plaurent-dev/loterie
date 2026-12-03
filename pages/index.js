@@ -91,9 +91,13 @@ export default function Home() {
     setError('');
     setCelebrate(false);
     nextDrawAt.current = performance.now() + 4000;
-    const body = pendingRequest.current || { requestId: crypto.randomUUID(), revision: state.results.length, count: 10 };
-    pendingRequest.current = body;
     try {
+      const body = pendingRequest.current || {
+        requestId: Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join(''),
+        revision: state.results.length,
+        count: 10,
+      };
+      pendingRequest.current = body;
       const responsePromise = fetch('/api/lottery', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

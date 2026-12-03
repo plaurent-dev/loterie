@@ -9,8 +9,8 @@ npm install
 npm run dev
 ```
 
-Ouvrir http://localhost:8888. Pour la production : `npm run build`, puis `npm start`.
-Le serveur écoute uniquement en local par défaut. Il n'y a pas d'authentification : ne pas exposer directement le site sur Internet. Pour un usage réseau, conserver cette écoute locale et prévoir un reverse proxy HTTPS avec authentification ou un accès réseau restreint.
+Ouvrir http://localhost:8888 sur le serveur, ou `http://ADRESSE_IP_DU_SERVEUR:8888` depuis le LAN. Pour la production : `npm run build`, puis `npm start`.
+Le serveur écoute sur toutes les interfaces IPv4 (`0.0.0.0`). Il n'y a pas d'authentification : réserver l'accès au LAN autorisé par le pare-feu, et ne pas exposer directement ce port sur Internet. Un reverse proxy HTTPS avec authentification reste recommandé.
 
 ## Ubuntu et PM2
 
@@ -36,7 +36,9 @@ pm2 start ecosystem.config.cjs --env essai1
 pm2 save
 ```
 
-Le fichier ecosystem porte l'extension `.cjs` car le projet utilise les modules ES. Il lance directement Next.js sur `127.0.0.1:8888`, avec un répertoire de travail explicite, **une seule instance en mode fork**, sans surveillance des fichiers ni redémarrage périodique. Ne pas activer le mode cluster et ne pas augmenter le nombre d'instances.
+Le fichier ecosystem porte l'extension `.cjs` car le projet utilise les modules ES. Il lance directement Next.js sur `0.0.0.0:8888`, donc sur l'adresse réseau du serveur, avec un répertoire de travail explicite, **une seule instance en mode fork**, sans surveillance des fichiers ni redémarrage périodique. Ne pas activer le mode cluster et ne pas augmenter le nombre d'instances.
+
+Depuis un poste du LAN, ouvrir `http://ADRESSE_IP_DU_SERVEUR:8888`. Si UFW est actif, autoriser uniquement le sous-réseau de l'entreprise vers le port TCP 8888, pas tout Internet. `0.0.0.0` est une adresse d'écoute, pas une adresse à saisir dans le navigateur.
 
 ### Essais puis jour J
 
@@ -79,9 +81,9 @@ pm2 logs loterie --lines 50
 
 Après une mise à jour de Node.js, régénérer le service `pm2 startup` pour qu'il utilise toujours la bonne version de Node. Lors d'une mise à jour de l'application, hors événement : arrêter `loterie`, exécuter `npm ci` puis `npm run build`, relancer l'ecosystem avec **le même environnement** et refaire `pm2 save`. Ne pas supprimer `/var/lib/loterie`.
 
-### Reverse proxy HTTPS
+### Reverse proxy HTTPS (optionnel)
 
-Placer le service derrière le reverse proxy HTTPS de l'entreprise. HTTPS est nécessaire hors `localhost`, notamment pour `crypto.randomUUID` utilisé par le tirage. Ajouter par exemple cette section dans un serveur Nginx HTTPS existant et protégé :
+L'accès direct HTTP sur le LAN est pris en charge : les identifiants de requête utilisent `crypto.getRandomValues`, disponible sans contexte HTTPS, sans recours à un aléatoire faible. HTTPS reste recommandé pour protéger les noms, résultats et jetons de téléchargement en transit. Pour utiliser le reverse proxy HTTPS de l'entreprise, ajouter par exemple cette section dans un serveur Nginx HTTPS existant et protégé :
 
 ```nginx
 location / {
@@ -94,7 +96,7 @@ location / {
 }
 ```
 
-Le transfert du `Host` d'origine est important : les API vérifient l'origine des requêtes. Le proxy doit uniquement exposer le service Next.js, jamais `/var/lib/loterie` ni le fichier des réservations.
+Le transfert du `Host` d'origine est important : les API vérifient l'origine des requêtes. Le proxy doit uniquement exposer le service Next.js, jamais `/var/lib/loterie` ni le fichier des réservations. Si tous les accès passent par Nginx, bloquer le port 8888 pour les autres machines avec le pare-feu.
 
 ## Listes et règles
 
