@@ -9,7 +9,7 @@ module.exports = {
       cwd: __dirname,
       script: path.join(__dirname, 'node_modules', 'next', 'dist', 'bin', 'next'),
       interpreter: process.execPath,
-      args: ['start', '--hostname', '127.0.0.1', '--port', process.env.PORT || '4200'],
+      args: ['start', '--hostname', '127.0.0.1', '--port', process.env.PORT || '8888'],
       exec_mode: 'fork',
       instances: 1,
       autorestart: true,

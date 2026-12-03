@@ -253,7 +253,7 @@ test('API : méthodes et origine invalide refusées avant toute mutation', () =>
   assert.equal(response.code, 405);
   assert.equal(response.headers.Allow, 'GET, POST');
   for (const origin of ['https://un-autre-site.example', 'not a URL']) {
-    lotteryHandler({ method: 'POST', headers: { origin, host: 'localhost:4200', 'content-type': 'application/json' } }, response);
+    lotteryHandler({ method: 'POST', headers: { origin, host: 'localhost:8888', 'content-type': 'application/json' } }, response);
     assert.equal(response.code, 403);
   }
 });

@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Ouvrir http://localhost:4200. Pour la production : `npm run build`, puis `npm start`.
+Ouvrir http://localhost:8888. Pour la production : `npm run build`, puis `npm start`.
 Le serveur écoute uniquement en local par défaut. Il n'y a pas d'authentification : ne pas exposer directement le site sur Internet. Pour un usage réseau, conserver cette écoute locale et prévoir un reverse proxy HTTPS avec authentification ou un accès réseau restreint.
 
 ## Ubuntu et PM2
@@ -36,7 +36,7 @@ pm2 start ecosystem.config.cjs --env essai1
 pm2 save
 ```
 
-Le fichier ecosystem porte l'extension `.cjs` car le projet utilise les modules ES. Il lance directement Next.js sur `127.0.0.1:4200`, avec un répertoire de travail explicite, **une seule instance en mode fork**, sans surveillance des fichiers ni redémarrage périodique. Ne pas activer le mode cluster et ne pas augmenter le nombre d'instances.
+Le fichier ecosystem porte l'extension `.cjs` car le projet utilise les modules ES. Il lance directement Next.js sur `127.0.0.1:8888`, avec un répertoire de travail explicite, **une seule instance en mode fork**, sans surveillance des fichiers ni redémarrage périodique. Ne pas activer le mode cluster et ne pas augmenter le nombre d'instances.
 
 ### Essais puis jour J
 
@@ -85,7 +85,7 @@ Placer le service derrière le reverse proxy HTTPS de l'entreprise. HTTPS est n�
 
 ```nginx
 location / {
-    proxy_pass http://127.0.0.1:4200;
+    proxy_pass http://127.0.0.1:8888;
     proxy_http_version 1.1;
     proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-Proto $scheme;
