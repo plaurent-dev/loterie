@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { consumeExport, draw, getExportState, getPublicState, getState, loadCatalog, loadReservations, LotteryClosedError, normalize, openStore, parseLines, publicState } from '../lib/lottery.js';
 import { createResultsPdf } from '../lib/pdf.js';
+import PDFDocument from 'pdfkit';
 import lotteryHandler from '../pages/api/lottery.js';
 
 function request(revision = 0) {
@@ -240,6 +241,21 @@ test('PDFKit génère un PDF vide et un palmarès complet sur plusieurs pages', 
   assert.ok(pages >= 4 && pages <= 8, `Pagination inattendue : ${pages}`);
   assert.ok(pdf.length > 10000);
   assert.ok(pdf.toString('latin1').trimEnd().endsWith('%%EOF'));
+});
+
+test('PDF : aucune mention de réservation dans les lots ou le pied de page', async (t) => {
+  const text = t.mock.method(PDFDocument.prototype, 'text');
+  await createResultsPdf({
+    totalPlayers: 2,
+    remainingPrizes: 0,
+    results: [
+      { player: 'JOUEUR A', prize: 'Cadeau test', reserved: true },
+      { player: 'JOUEUR B', prize: 'Cadeau test', reserved: false },
+    ],
+  });
+  const labels = text.mock.calls.map((call) => call.arguments[0]);
+  assert.equal(labels.filter((label) => label === 'Cadeau test').length, 2);
+  assert.ok(!labels.some((label) => /r[ée]serv/i.test(label)));
 });
 
 test('API : méthodes et origine invalide refusées avant toute mutation', () => {
