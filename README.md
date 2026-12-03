@@ -1,6 +1,6 @@
 # Le Noël des chanceux
 
-Site Next.js de loterie de Noël, en français. Node.js **24.13 ou supérieur** est nécessaire (SQLite intégré à Node).
+Site Next.js de loterie de Noël, en français. Node.js **20.20.2 ou supérieur** est nécessaire. Le stockage utilise SQLite avec le pilote `better-sqlite3`, sans dépendre du module `node:sqlite` des versions récentes de Node.
 
 ## Démarrer
 
@@ -16,7 +16,7 @@ Le serveur écoute sur toutes les interfaces IPv4 (`0.0.0.0`). Il n'y a pas d'au
 
 ### Installation
 
-Utiliser Node.js **24.13 ou supérieur** et installer PM2 avec cette même version de Node. Les commandes suivantes sont à exécuter sur Ubuntu avec l'utilisateur qui fera fonctionner PM2, et non avec un processus applicatif lancé en root. L'exemple suppose que le projet est dans `/srv/loterie`.
+Utiliser Node.js **20.20.2 ou supérieur** et installer PM2 avec cette même version de Node. Node 20.20.2 est pris en charge sans changement de version du serveur. Les commandes suivantes sont à exécuter sur Ubuntu avec l'utilisateur qui fera fonctionner PM2, et non avec un processus applicatif lancé en root. L'exemple suppose que le projet est dans `/srv/loterie`.
 
 ```bash
 cd /srv/loterie
@@ -25,6 +25,8 @@ npm ci
 npm install --global pm2
 sudo install -d -m 700 -o "$(id -un)" -g "$(id -gn)" /var/lib/loterie
 ```
+
+`npm ci` installe le pilote SQLite pour le système et la version de Node du serveur : ne pas copier `node_modules` depuis Windows. La dépendance est limitée à la branche 12.6 du pilote, qui fournit encore des binaires précompilés pour Node 20. Si aucun binaire précompilé n'est disponible pour l'architecture du serveur et que l'installation signale un compilateur ou Python manquant, installer `build-essential` et `python3`, puis relancer `npm ci`.
 
 Transférer **séparément et de manière sécurisée** le fichier privé local `.data/reservations.json` vers `/var/lib/loterie/reservations.json` sur Ubuntu. Il n'est pas dans Git. Ne pas transférer la base SQLite locale : elle contient les résultats des tirages déjà effectués.
 
@@ -123,6 +125,8 @@ Après réception du PDF et lancement du téléchargement, cette page affiche ex
 ## Persistance
 
 Les résultats sont enregistrés dans `.data/lottery.sqlite`. La variable d'environnement `LOTTERY_DATA_DIR` permet de choisir un autre dossier persistant (ou un dossier temporaire pour les tests d'interface). Ne pas supprimer ce dossier ni modifier les CSV ou les réservations pendant l'événement. Toute modification effective des listes après le premier tirage bloque les opérations pour éviter une incohérence. Les transactions SQLite, les contraintes d'unicité et les clés d'idempotence protègent contre les doubles clics, les requêtes simultanées et les nouvelles tentatives réseau.
+
+Le passage de `node:sqlite` à `better-sqlite3` conserve le même format de fichier et le même schéma : les bases existantes restent utilisables sans conversion ni remise à zéro. Après récupération de cette mise à jour, arrêter le processus applicatif, exécuter `npm ci` puis `npm run build` avec Node 20.20.2, et relancer l'ecosystem avec le même environnement PM2.
 
 Utiliser une seule instance du site avec un disque persistant local (pas un hébergement serverless ou un partage réseau SQLite). Pour sauvegarder à chaud, utiliser l'API de sauvegarde SQLite ; pour copier les fichiers manuellement, arrêter d'abord le serveur et conserver tout le dossier `.data`, y compris les éventuels fichiers WAL et la configuration privée. Pour une nouvelle édition, arrêter le serveur, archiver le dossier puis créer un nouveau dossier avec uniquement la configuration privée vérifiée avant de modifier les listes et de redémarrer. Il n'y a volontairement pas de bouton de remise à zéro.
 

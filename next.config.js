@@ -1,5 +1,5 @@
 export default {
-  serverExternalPackages: ['pdfkit'],
+  serverExternalPackages: ['better-sqlite3', 'pdfkit'],
   outputFileTracingExcludes: {
     '*': ['.data/**/*'],
   },
